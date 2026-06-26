@@ -1,0 +1,25 @@
+# Red Team Ops Platform — always-on server + persistent DB.
+# Run from the Project-H root (where this file + Dockerfile live):
+#
+#   docker compose up -d --build      # build image + start (auto-restart)
+#   docker compose logs -f platform   # watch logs (bootstrap admin password prints here)
+#   docker compose exec platform python reset_admin.py Admin@123   # set a known password
+#   docker compose down               # stop (DB volume persists)
+#
+# Open http://localhost:8077
+name: redteam-ops
+
+services:
+  platform:
+    build: .
+    image: redteam-ops-platform
+    container_name: redteam-platform
+    restart: unless-stopped
+    ports: ["8077:8077"]
+    volumes:
+      - rtdata:/app/backend/data        # SQLite DB persists across restarts
+    # to enable breach/telegram/etc. later, drop a backend/.env and uncomment:
+    # env_file: [backend/.env]
+
+volumes:
+  rtdata:                                # named volume = the database stays "up"

@@ -1,0 +1,7 @@
+**/data/
+**/__pycache__/
+**/*.pyc
+backend/.env
+.git/
+redteam-lab/
+*.session

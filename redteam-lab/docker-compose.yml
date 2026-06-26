@@ -1,0 +1,49 @@
+# All vulnerable lab targets, always-on, on an isolated bridge network.
+# Run this IN KALI (where you have Docker): docker compose up -d
+# Then attack them from Kali at localhost:<port>.
+#
+#   docker compose up -d            # bring all labs up (auto-restart)
+#   docker compose ps               # see them running
+#   docker compose down             # stop all
+#   docker compose pull             # update images
+name: redteam-labs
+
+networks:
+  labs:
+    driver: bridge
+
+services:
+  dvwa:                         # Damn Vulnerable Web App  -> http://localhost:8081
+    image: vulnerables/web-dvwa
+    container_name: lab-dvwa
+    restart: unless-stopped
+    ports: ["8081:80"]
+    networks: [labs]
+
+  juiceshop:                    # OWASP Juice Shop          -> http://localhost:8082
+    image: bkimminich/juice-shop
+    container_name: lab-juiceshop
+    restart: unless-stopped
+    ports: ["8082:3000"]
+    networks: [labs]
+
+  bwapp:                        # bWAPP                     -> http://localhost:8083
+    image: raesene/bwapp
+    container_name: lab-bwapp
+    restart: unless-stopped
+    ports: ["8083:80"]
+    networks: [labs]
+
+  webgoat:                      # OWASP WebGoat            -> http://localhost:8084/WebGoat
+    image: webgoat/webgoat
+    container_name: lab-webgoat
+    restart: unless-stopped
+    ports: ["8084:8080"]
+    networks: [labs]
+
+  mutillidae:                   # OWASP Mutillidae II      -> http://localhost:8085
+    image: citizenstig/nowasp
+    container_name: lab-mutillidae
+    restart: unless-stopped
+    ports: ["8085:80"]
+    networks: [labs]

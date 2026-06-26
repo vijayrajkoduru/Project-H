@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red Team Ops</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ===================== LOGIN ===================== -->
+  <div id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="brand center">
+        <span class="logo">//</span>
+        <div>
+          <h1>RED TEAM OPS</h1>
+          <p class="tag">authorized engagements only</p>
+        </div>
+      </div>
+      <input id="login-user" type="text" placeholder="Operator username" autocomplete="username" />
+      <input id="login-pass" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="login-btn">SIGN IN</button>
+      <p id="login-err" class="status err"></p>
+    </div>
+  </div>
+
+  <!-- ===================== APP (sidebar shell) ===================== -->
+  <div id="app-view" class="app-shell hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="side-brand"><span class="logo">//</span><span class="side-title">RED TEAM OPS</span></div>
+      <nav class="side-nav">
+        <button class="navitem active" data-tab="dashboard">Dashboard</button>
+        <button class="navitem" data-tab="targets">Targets</button>
+        <button class="navitem" data-tab="methodology">Methodology</button>
+        <button class="navitem" data-tab="findings">Findings</button>
+        <button class="navitem" data-tab="report">Report</button>
+        <button class="navitem" data-tab="investigate">Recon (OSINT)</button>
+        <button class="navitem" data-tab="audit" id="tab-audit-btn">Audit log</button>
+      </nav>
+      <div class="side-foot">
+        <div id="who-name" class="who-name"></div>
+        <span id="who-role" class="badge role"></span>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+      <header class="topbar2">
+        <div class="eng-ctx">
+          <span class="k">ENGAGEMENT</span>
+          <select id="case-select"></select>
+          <button id="new-case-btn" class="ghost">+ New</button>
+        </div>
+        <input id="global-search" class="global-search" placeholder="Search techniques by ID or name..." autocomplete="off" />
+        <button id="logout-btn" class="ghost">Sign out</button>
+      </header>
+
+      <div id="active-case-info" class="case-info muted">No engagement selected — pick or create one.</div>
+
+      <!-- NEW ENGAGEMENT FORM -->
+      <section id="case-form" class="card hidden">
+        <h2>Open a new engagement</h2>
+        <div class="form-grid">
+          <input id="cf-number" placeholder="Engagement code (e.g. RT-LAB-001)" />
+          <input id="cf-title" placeholder="Engagement title" />
+          <input id="cf-fir" placeholder="Client / target org (optional)" />
+          <input id="cf-auth" placeholder="Authorization / ROE reference" />
+          <input id="cf-authority" placeholder="Scope (e.g. localhost containers)" />
+        </div>
+        <div class="form-actions">
+          <button id="cf-save">Create engagement</button>
+          <button id="cf-cancel" class="ghost">Cancel</button>
+        </div>
+        <p id="cf-err" class="status err"></p>
+      </section>
+
+      <div class="content">
+
+        <!-- DASHBOARD -->
+        <main id="tab-dashboard" class="tabpane">
+          <div id="dash-body"></div>
+        </main>
+
+        <!-- TARGETS (guided recon) -->
+        <main id="tab-targets" class="tabpane hidden">
+          <div class="card">
+            <h2>Lab targets <span class="hint">click one to scan it</span></h2>
+            <div class="lab-host-row">
+              <span class="k">LAB HOST</span>
+              <input id="lab-host" value="localhost" />
+              <span class="muted">use the Kali IP if the platform is not running inside Kali</span>
+            </div>
+            <div id="lab-targets" class="lab-targets"></div>
+          </div>
+
+          <section class="searchbar">
+            <input id="recon-target" type="text" placeholder="...or type any target in scope — host  /  host:port  /  http://host" autocomplete="off" />
+            <button id="recon-btn">SCAN TARGET</button>
+          </section>
+          <p id="recon-status" class="status"></p>
+          <p class="note">Benign recon only (port scan + HTTP fingerprint). It lists suggested attacks with ready commands — <strong>you run them in Kali</strong>; nothing is executed here. "Mark tested" tracks the technique; "Log finding" records a result.</p>
+          <div id="recon-results"></div>
+        </main>
+
+        <!-- METHODOLOGY -->
+        <main id="tab-methodology" class="tabpane hidden">
+          <div id="meth-coverage" class="cov-bar"></div>
+          <p class="note">Click a technique to cycle its status:
+            <span class="lg not_started">not started</span>
+            <span class="lg in_progress">in progress</span>
+            <span class="lg tested">tested</span>
+            <span class="lg not_applicable">N/A</span>.
+            You run the tools by hand within authorized scope; this tracks coverage and feeds the report.</p>
+          <div id="attack-matrix" class="attack-matrix"></div>
+        </main>
+
+        <!-- FINDINGS -->
+        <main id="tab-findings" class="tabpane hidden">
+          <section id="finding-form" class="card">
+            <h2>Add finding</h2>
+            <div class="form-grid">
+              <input id="ff-title" placeholder="Finding title" />
+              <select id="ff-severity">
+                <option value="critical">Critical</option><option value="high">High</option>
+                <option value="medium" selected>Medium</option><option value="low">Low</option>
+                <option value="info">Info</option>
+              </select>
+              <input id="ff-technique" placeholder="ATT&CK ID (e.g. T1190)" />
+              <input id="ff-asset" placeholder="Affected asset (e.g. dvwa:8081)" />
+            </div>
+            <textarea id="ff-desc" placeholder="Description"></textarea>
+            <textarea id="ff-poc" placeholder="Proof-of-concept / repro steps"></textarea>
+            <textarea id="ff-rem" placeholder="Remediation"></textarea>
+            <div class="form-actions"><button id="ff-save">Add finding</button></div>
+            <p id="ff-err" class="status err"></p>
+          </section>
+          <div class="card">
+            <h2>Findings <span id="find-count" class="hint"></span></h2>
+            <div id="findings-list"></div>
+          </div>
+        </main>
+
+        <!-- REPORT -->
+        <main id="tab-report" class="tabpane hidden">
+          <div class="card">
+            <h2>Engagement Report</h2>
+            <p class="muted">Generate an OSCP/PTES-style report from this engagement's coverage + findings.</p>
+            <div id="report-preview"></div>
+            <div class="form-actions"><button id="report-btn">Generate report (preview)</button></div>
+          </div>
+        </main>
+
+        <!-- RECON (OSINT) -->
+        <main id="tab-investigate" class="tabpane hidden">
+          <section class="searchbar">
+            <input id="number" type="text" placeholder="+1 415 555 0132  /  phone number" autocomplete="off" />
+            <input id="region" type="text" placeholder="Region" maxlength="2" />
+            <button id="run">ANALYZE PHONE</button>
+          </section>
+          <p id="status" class="status"></p>
+
+          <section class="searchbar">
+            <input id="email" type="text" placeholder="name@example.com  /  check an email across 120+ sites" autocomplete="off" />
+            <button id="run-email">CHECK EMAIL</button>
+          </section>
+          <p id="email-status" class="status"></p>
+
+          <div id="email-results" class="results hidden">
+            <div class="card">
+              <h2>Email Accounts <span class="hint">self-hosted holehe &middot; Gravatar</span></h2>
+              <div id="email-body"></div>
+            </div>
+          </div>
+
+          <div id="results" class="results hidden">
+            <div class="card"><h2>Number Intelligence</h2><div id="intel" class="grid"></div></div>
+            <div class="card">
+              <h2>Exposure Risk</h2>
+              <div class="risk-head">
+                <div id="risk-gauge" class="gauge"><span id="risk-score">0</span></div>
+                <div><div id="risk-level" class="risk-level">--</div>
+                  <p class="muted">exposure to SIM-swap &amp; targeted phishing</p></div>
+              </div>
+              <ul id="risk-factors" class="bullets"></ul>
+              <h3>Recommended fixes</h3>
+              <ul id="risk-recs" class="bullets fix"></ul>
+            </div>
+            <div class="card"><h2>Linked Accounts <span class="hint">automated phone &rarr; social (licensed feed)</span></h2><div id="accounts-body"></div></div>
+            <div class="card"><h2>Breach Correlation <span class="hint">phone &rarr; email via leaked DBs</span></h2><div id="breach-body"></div></div>
+            <div class="card">
+              <h2>Social Presence <span class="hint">click-to-verify</span></h2>
+              <div class="seg"><h3>Messaging apps</h3><div id="social-messaging" class="links"></div></div>
+              <div class="seg"><h3>Caller-ID directories</h3><div id="social-directories" class="links"></div></div>
+              <div class="seg"><h3>Web searches</h3><div id="social-search" class="links"></div></div>
+            </div>
+          </div>
+        </main>
+
+        <!-- AUDIT -->
+        <main id="tab-audit" class="tabpane hidden">
+          <div id="chain-banner" class="chain-banner"></div>
+          <div class="card">
+            <h2>Audit Log <span class="hint">tamper-evident &middot; hash-chained</span></h2>
+            <div class="audit-scroll">
+              <table class="audit-table">
+                <thead><tr><th>Time (UTC)</th><th>Operator</th><th>Engagement</th><th>Action</th><th>Target</th></tr></thead>
+                <tbody id="audit-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

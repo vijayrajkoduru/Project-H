@@ -1,0 +1,12 @@
+# secrets and local data
+backend/.env
+backend/data/
+*.db
+*.db-wal
+*.db-shm
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
